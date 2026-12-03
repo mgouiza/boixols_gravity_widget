@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Basement Fault Gravity</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday teaching tool: clear, calm, exact
+   IDEA the classic geophysics plate: gravity profile with its data points, stacked over the density model
+   PICTURE live Δg curve against the observed points, over the gridded section with the basement fault
+   COLOUR basement brown header band, white ground, unit colours from the section, fault red; red/blue for mass excess/deficit
+   TYPE Barlow Semi Condensed for titles and figures, Source Sans 3 for text
+   LAYOUT laptop: plate left, controls right; phone: title, sticky plate, slider, figures, more */
+:root{color-scheme:light;--bg:#ffffff;--ink:#1b1714;--ink2:#5f5852;--rule:#e4dfd9;--band:#3a2e28;--bandink:#f6efe8;--panel:#f6f3ef;--obs:#c9c2bb;--fault:#c62828;--ex:#d64545;--de:#2f73c9;--grid:#ece8e3;--track:#d9d2ca}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#151210;--ink:#f1ebe5;--ink2:#b3aaa2;--rule:#3a332e;--band:#2a201c;--bandink:#f1e6dc;--panel:#1f1a17;--obs:#6d655e;--fault:#ef5350;--ex:#f06a6a;--de:#5b9bf0;--grid:#2b2521;--track:#4a413b}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#151210;--ink:#f1ebe5;--ink2:#b3aaa2;--rule:#3a332e;--band:#2a201c;--bandink:#f1e6dc;--panel:#1f1a17;--obs:#6d655e;--fault:#ef5350;--ex:#f06a6a;--de:#5b9bf0;--grid:#2b2521;--track:#4a413b}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;font-weight:600;letter-spacing:-.01em}
+header{background:var(--band);color:var(--bandink);padding:22px max(4vw,16px) 20px}
+header h1{margin:0;font-size:clamp(28px,4.4vw,44px);line-height:1.05;text-wrap:balance}
+header p{margin:8px 0 0;max-width:66ch;opacity:.9}
+main{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px) 40px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:28px;align-items:start}
+.plate{background:var(--bg)}
+#fig{width:100%}
+#fig svg{display:block;width:100%;touch-action:pan-y}
+svg text{font:13px "Source Sans 3",system-ui,sans-serif;fill:var(--ink2)}
+svg .lab{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg .on-b{fill:#fff;stroke:none;font-weight:600}
+svg .pt{font-weight:600;fill:var(--ink);font-size:15px}
+svg .wl{font-weight:600;fill:#1b1714;font-size:12px;paint-order:stroke;stroke:#fff;stroke-width:3px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 0;padding:0;list-style:none;font-size:14px;color:var(--ink2)}
+.legend li{display:flex;align-items:center;gap:6px}
+.legend svg{flex:none}
+.units{margin-top:6px}
+.note{font-size:14px;color:var(--ink2);margin:6px 0 0}
+.controls{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:18px}
+.ctl{margin:0 0 14px}
+.ctl label{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.ctl output{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2);margin-top:-4px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--track)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--track)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--ink);border:3px solid var(--bg);box-shadow:0 0 0 1px var(--ink);margin-top:-10px}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--ink);border:3px solid var(--bg);box-shadow:0 0 0 1px var(--ink)}
+input[type=range]:focus-visible{outline:2px solid var(--de);outline-offset:2px;border-radius:6px}
+#slip::-webkit-slider-thumb{background:var(--fault);box-shadow:0 0 0 1px var(--fault)}
+#slip::-moz-range-thumb{background:var(--fault);box-shadow:0 0 0 1px var(--fault)}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer;margin:-4px 0 4px}
+.chk input{width:22px;height:22px;accent-color:var(--ink);margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 16px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--ink2)}
+button:active{transform:translateY(1px)}
+button:focus-visible{outline:2px solid var(--de);outline-offset:2px}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;margin:0 0 4px;border-top:1px solid var(--rule);padding-top:14px}
+.figs div{font-size:14px;color:var(--ink2);line-height:1.25}
+.figs b{display:block;color:var(--ink);font:600 22px/1.15 "Barlow Semi Condensed","Arial Narrow",sans-serif;white-space:nowrap;margin-top:2px}
+.figs .hero{grid-column:1/-1}
+.figs .hero b{font-size:clamp(34px,5vw,44px)}
+.figs .hero small{display:block;font-size:13px;margin-top:2px}
+details{border-top:1px solid var(--rule);margin-top:14px;padding-top:6px}
+summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+.pins{font-size:14px;color:var(--ink2);min-height:20px;margin:-8px 0 12px}
+.lower{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;margin-top:30px;border-top:2px solid var(--band);padding-top:8px}
+.lower h2{font-size:24px;margin:10px 0 8px;line-height:1.1}
+.lower ol{padding-left:22px;margin:0}
+.lower li{margin:0 0 8px}
+.lower p{margin:0 0 10px;color:var(--ink2)}
+@media (max-width:980px){.top{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:980px) and (min-width:761px){.controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"s f" "c f" "b f" "p f" "d d";gap:0 28px}.controls>.ctl{grid-area:s}.controls>.chk{grid-area:c}.controls>.btns{grid-area:b}.controls>.pins{grid-area:p}.controls>.figs{grid-area:f;border-top:0;padding-top:0}.controls>details{grid-area:d}}
+@media (max-width:760px){.lower{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px) and (min-height:620px){.plate{position:sticky;top:0;z-index:3;padding-bottom:6px;border-bottom:1px solid var(--rule)}}
+@media (max-width:600px){header{padding-top:16px;padding-bottom:14px}header p{font-size:15px}main{padding-top:10px}}
+</style>
+</head>
+<body>
+<header>
+<h1>Gravity across the Sant Corneli–Bóixols anticline</h1>
+<p>Thin- or thick-skinned? Move a fault through the basement and compare the gravity it predicts with the observed data.</p>
+</header>
+<main>
+<div class="top">
+<section class="plate" aria-label="Gravity profile and density model">
+<div id="fig"></div>
+</section>
+<div class="controls">
+<div class="ctl">
+<label for="slip">Slip on the basement fault <output id="o-slip"></output></label>
+<input id="slip" type="range" min="-3" max="3" step="0.1" value="1.5">
+<div class="ends"><span>← normal</span><span>0</span><span>reverse →</span></div>
+</div>
+<label class="chk"><input id="obs" type="checkbox" checked> Show observed data</label>
+<div class="btns">
+<button id="pin" type="button">Pin curve</button>
+<button id="clear" type="button">Clear pins</button>
+<button id="reset" type="button">Reset</button>
+</div>
+<div class="pins" id="pins"></div>
+<div class="figs" aria-live="polite">
+<div class="hero">Misfit to the data (RMS)<b id="f-rms"></b><small>Noise in the data is about 0.3 mGal</small></div>
+<div>Basement offset Δh<b id="f-dh"></b></div>
+<div>Basement effect at the N end<b id="f-g"></b></div>
+<div>Slab estimate 2πGΔρΔh<b id="f-slab"></b></div>
+<div>Δρ basement − Triassic<b id="f-drho"></b></div>
+</div>
+<details id="more">
+<summary>More parameters</summary>
+<div class="ctl"><label for="dip">Fault dip <output id="o-dip"></output></label><input id="dip" type="range" min="15" max="75" step="1" value="33"></div>
+<div class="ctl"><label for="rt">Triassic density <output id="o-rt"></output></label><input id="rt" type="range" min="2.1" max="2.9" step="0.01" value="2.3"></div>
+<div class="ctl"><label for="rb">Basement density <output id="o-rb"></output></label><input id="rb" type="range" min="2.6" max="3" step="0.01" value="2.8"></div>
+</details>
+</div>
+</div>
+<ul class="legend" id="legend"></ul>
+<ul class="legend units" id="units"></ul>
+<p class="note" id="scale-note"></p>
+<p class="note">The observed data are synthetic, made for this exercise.</p>
+<div class="lower">
+<section>
+<h2>Things to try</h2>
+<ol>
+<li>Set the slip to 0. This is the section as drawn: the Bóixols thrust flattens into the Triassic and the basement is not offset (thin-skinned). How well does it fit the data?</li>
+<li>Move the slip to +2 km of reverse slip (thick-skinned). Where does the curve leave the data? Why does it keep rising north of F?</li>
+<li>Pin the curves for 0, +1 and +2 km. How much basement uplift can the data tolerate, given about 0.3 mGal of noise?</li>
+<li>Tap the gravity plot to read values. The bump over the fold core is there even with no slip. Which rocks make it?</li>
+<li>Keep +1 km of slip and change the fault dip. Does the fit care about the dip, or only about the basement offset Δh?</li>
+<li>In More parameters, set the Triassic density to the basement density (2.80) and move the slip. Why does nothing change?</li>
+<li>Try −2 km of normal slip: the Early Cretaceous half-graben before inversion. What anomaly would it have made?</li>
+</ol>
+</section>
+<section>
+<h2>How the model works</h2>
+<p>Each unit in the section has its own density. Gravity is calculated relative to 2.67 g/cm³ every 100 m along a flat line 1.5 km above sea level, using a 2-D model of 50 m cells; every layer is extended 300 km beyond both ends of the section.</p>
+<p>For the thick-skinned test, the Bóixols thrust ramp (about 33° N) is projected down to the basement top at F. Slip moves the basement north of F as a rigid block, and H is its new corner. The zone between the moved and the original basement top has a density contrast of basement minus Triassic, calculated by the Talwani polygon method. The cover is left as drawn.</p>
+<p>Section geometry digitised and simplified from a published S–N cross-section of the Sant Corneli–Bóixols anticline, south-central Pyrenees.</p>
+</section>
+</div>
+</main>
+<script>
+{
+const D = {"XS":[0.0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0,1.1,1.2,1.3,1.4,1.5,1.6,1.7,1.8,1.9,2.0,2.1,2.2,2.3,2.4,2.5,2.6,2.7,2.8,2.9,3.0,3.1,3.2,3.3,3.4,3.5,3.6,3.7,3.8,3.9,4.0,4.1,4.2,4.3,4.4,4.5,4.6,4.7,4.8,4.9,5.0,5.1,5.2,5.3,5.4,5.5,5.6,5.7,5.8,5.9,6.0,6.1,6.2,6.3,6.4,6.5,6.6,6.7,6.8,6.9,7.0,7.1,7.2,7.3,7.4,7.5,7.6,7.7,7.8,7.9,8.0,8.1,8.2,8.3,8.4,8.5,8.6,8.7,8.8,8.9,9.0,9.1,9.2,9.3,9.4,9.5,9.6,9.7,9.8,9.9,10.0,10.1,10.2,10.3,10.4,10.5,10.6,10.7,10.8,10.9,11.0,11.1,11.2,11.3,11.4,11.5,11.6,11.7,11.8,11.9,12.0,12.1,12.2,12.3,12.4,12.5,12.6,12.7,12.8,12.9,13.0,13.1,13.2,13.3,13.4,13.5,13.6,13.7,13.8,13.9,14.0,14.1,14.2,14.3,14.4,14.5,14.6,14.7,14.8,14.9,15.0,15.1,15.2,15.3,15.4,15.5,15.6,15.7,15.8,15.9,16.0,16.1,16.2,16.3,16.4,16.5,16.6,16.7,16.8,16.9,17.0,17.1,17.2,17.3,17.4,17.5,17.6,17.7],"ZOBS":1.5,"RHO_REF":2.67,"K":{"Eocene":[0.0133,0.0135,0.0137,0.0138,0.014,0.0142,0.0144,0.0146,0.0148,0.015,0.0152,0.0154,0.0156,0.0158,0.016,0.0163,0.0165,0.0167,0.017,0.0172,0.0175,0.0177,0.018,0.0182,0.0185,0.0188,0.0191,0.0194,0.0197,0.02,0.0203,0.0206,0.021,0.0213,0.0216,0.022,0.0224,0.0227,0.0231,0.0235,0.0239,0.0243,0.0247,0.0252,0.0256,0.0261,0.0265,0.027,0.0275,0.028,0.0286,0.0291,0.0297,0.0302,0.0308,0.0314,0.032,0.0327,0.0333,0.034,0.0347,0.0354,0.0362,0.037,0.0378,0.0386,0.0394,0.0403,0.0412,0.0421,0.0431,0.0441,0.0452,0.0462,0.0474,0.0485,0.0497,0.051,0.0522,0.0536,0.055,0.0564,0.0579,0.0595,0.0611,0.0628,0.0646,0.0665,0.0684,0.0704,0.0725,0.0747,0.077,0.0794,0.082,0.0846,0.0874,0.0903,0.0934,0.0966,0.1,0.1036,0.1074,0.1114,0.1156,0.12,0.1248,0.1298,0.1351,0.1408,0.1468,0.1532,0.1601,0.1674,0.1752,0.1836,0.1927,0.2024,0.2128,0.2241,0.2364,0.2496,0.264,0.2797,0.2969,0.3157,0.3363,0.359,0.3841,0.4119,0.4429,0.4775,0.5163,0.5601,0.6096,0.6659,0.7302,0.8043,0.8898,0.9894,1.1058,1.2427,1.4045,1.596,1.8228,2.0899,2.4005,2.7536,3.1407,3.5436,3.9364,4.2912,4.5865,4.8107,4.9606,5.0368,5.0407,4.9761,4.8494,4.6706,4.4508,4.202,3.9347,3.6579,3.3785,3.1017,2.8315,2.5711,2.3234,2.0911,1.8766,1.6812,1.5055,1.3492,1.2112,1.0899,0.9836,0.8905],"Garumnian":[3.7387,3.5472,3.3478,3.1439,2.9397,2.7393,2.5464,2.3641,2.1942,2.0377,1.8949,1.7652,1.648,1.5422,1.4467,1.3605,1.2825,1.2119,1.1478,1.0894,1.0362,0.9874,0.9427,0.9016,0.8637,0.8286,0.7961,0.766,0.7379,0.7117,0.6872,0.6642,0.6427,0.6225,0.6035,0.5855,0.5686,0.5525,0.5373,0.5229,0.5093,0.4963,0.4839,0.4721,0.4609,0.4501,0.4399,0.4301,0.4206,0.4116,0.403,0.3947,0.3867,0.3791,0.3717,0.3646,0.3577,0.3512,0.3448,0.3386,0.3327,0.327,0.3214,0.3161,0.3109,0.3058,0.301,0.2962,0.2917,0.2872,0.2829,0.2787,0.2746,0.2707,0.2668,0.2631,0.2594,0.2559,0.2524,0.2491,0.2458,0.2426,0.2395,0.2364,0.2335,0.2306,0.2277,0.225,0.2223,0.2197,0.2171,0.2146,0.2121,0.2097,0.2073,0.205,0.2028,0.2006,0.1984,0.1963,0.1942,0.1922,0.1902,0.1883,0.1864,0.1845,0.1826,0.1808,0.1791,0.1773,0.1756,0.174,0.1723,0.1707,0.1691,0.1676,0.166,0.1645,0.1631,0.1616,0.1602,0.1588,0.1574,0.156,0.1547,0.1534,0.1521,0.1508,0.1496,0.1484,0.1471,0.146,0.1448,0.1436,0.1425,0.1414,0.1403,0.1392,0.1381,0.1371,0.136,0.135,0.134,0.133,0.132,0.131,0.1301,0.1291,0.1282,0.1273,0.1264,0.1255,0.1246,0.1237,0.1229,0.122,0.1212,0.1204,0.1196,0.1188,0.118,0.1172,0.1164,0.1157,0.1149,0.1142,0.1134,0.1127,0.112,0.1113,0.1106,0.1099,0.1092,0.1085,0.1079,0.1072,0.1066,0.1059],"Areny":[37.8863,38.1564,38.4374,38.7276,39.0252,39.3278,39.6333,39.9396,40.2448,40.5478,40.848,41.1457,41.4417,41.7374,42.0345,42.3345,42.6381,42.9453,43.255,43.565,43.8722,44.1734,44.4655,44.7458,45.013,45.2666,45.5072,45.7363,45.9558,46.1676,46.3737,46.5753,46.7736,46.9691,47.162,47.3525,47.5401,47.7247,47.9055,48.0819,48.253,48.4179,48.5759,48.7265,48.8695,49.0049,49.133,49.2538,49.3674,49.4736,49.5721,49.6626,49.7448,49.8191,49.8855,49.9446,49.9965,50.041,50.0768,50.1023,50.1145,50.1099,50.0846,50.0343,49.9549,49.8418,49.6903,49.4948,49.2491,48.947,48.5829,48.1527,47.6536,47.083,46.4365,45.706,44.8794,43.9415,42.8782,41.6839,40.3691,38.965,37.5193,36.0868,34.7158,33.4344,32.2328,31.0479,29.7654,28.2924,26.7206,25.2787,24.0825,23.1409,22.4316,21.8897,21.3989,20.8618,20.258,19.6109,18.9363,18.238,17.5208,16.7924,16.0602,15.3312,14.6126,13.912,13.2367,12.5938,11.9891,11.4262,10.9064,10.4287,9.9905,9.5884,9.2186,8.8775,8.5616,8.2682,7.9945,7.7385,7.4982,7.2721,7.0588,6.8572,6.6661,6.4848,6.3124,6.1482,5.9917,5.8423,5.6995,5.5629,5.432,5.3065,5.1861,5.0705,4.9594,4.8525,4.7497,4.6506,4.5551,4.463,4.3742,4.2884,4.2056,4.1255,4.048,3.9731,3.9006,3.8304,3.7624,3.6965,3.6325,3.5705,3.5104,3.452,3.3953,3.3402,3.2867,3.2346,3.184,3.1348,3.0869,3.0402,2.9948,2.9506,2.9076,2.8656,2.8247,2.7848,2.7458,2.7079,2.6708,2.6347,2.5994,2.5649],"Vallcarga":[33.1964,33.1601,33.1213,33.0801,33.0367,32.9913,32.944,32.8951,32.8447,32.7931,32.7404,32.6868,32.6325,32.5777,32.5226,32.4672,32.4117,32.3562,32.3008,32.2456,32.1906,32.136,32.0818,32.0281,31.9748,31.922,31.8697,31.8179,31.7666,31.7157,31.6654,31.6155,31.566,31.517,31.4682,31.4199,31.3719,31.3242,31.2769,31.2299,31.1833,31.1371,31.0914,31.0462,31.0016,30.9577,30.9146,30.8725,30.8315,30.7917,30.7533,30.7165,30.6815,30.6485,30.6178,30.5896,30.5641,30.5418,30.5228,30.5075,30.4963,30.4896,30.4879,30.4916,30.5013,30.5174,30.5407,30.5718,30.6114,30.6602,30.7191,30.7888,30.87,30.9632,31.0687,31.1862,31.3145,31.4509,31.5905,31.7256,31.8448,31.9332,31.9747,31.9549,31.8659,31.7092,31.4954,31.2402,30.9607,30.6716,30.384,30.1062,29.8437,29.6006,29.3798,29.1836,29.0141,28.8734,28.7636,28.6868,28.6457,28.6429,28.6816,28.7652,28.8973,29.0818,29.3228,29.6241,29.9897,30.4224,30.9246,31.4967,32.1375,32.8432,33.6079,34.4234,35.2802,36.1679,37.0758,37.9943,38.9144,39.8284,40.7298,41.6137,42.4762,43.3151,44.1292,44.918,45.6812,46.4182,47.1282,47.81,48.4615,49.0805,49.6648,50.2121,50.7213,51.1919,51.6243,52.0195,52.379,52.7041,52.9959,53.2539,53.4757,53.656,53.787,53.86,53.868,53.8075,53.6801,53.4911,53.2487,52.9609,52.6353,52.2775,51.8915,51.48,51.0449,50.5881,50.1116,49.6174,49.1081,48.5861,48.0538,47.5133,46.9665,46.4148,45.8594,45.3013,44.7416,44.1819,43.6241,43.0707,42.5246,41.9887,41.466,40.9592],"UK":[13.2254,13.2534,13.2816,13.3099,13.3384,13.3671,13.3959,13.4251,13.4545,13.4843,13.5146,13.5453,13.5765,13.6084,13.641,13.6743,13.7085,13.7436,13.7797,13.8169,13.8553,13.895,13.936,13.9784,14.0224,14.0681,14.1155,14.1647,14.2158,14.2689,14.3242,14.3818,14.4417,14.5041,14.5691,14.6368,14.7075,14.7812,14.8581,14.9384,15.0224,15.1102,15.2021,15.2983,15.3991,15.5049,15.616,15.7327,15.8555,15.9849,16.1212,16.2651,16.4171,16.5779,16.7482,16.9287,17.1204,17.3242,17.541,17.772,18.0186,18.2821,18.564,18.8661,19.1903,19.5387,19.9138,20.3182,20.755,21.2276,21.7398,22.2959,22.901,23.5604,24.2806,25.0685,25.9321,26.8801,27.9219,29.0675,30.3264,31.7071,33.2151,34.8513,36.6099,38.4792,40.4432,42.4829,44.5663,46.6112,48.4355,49.8315,50.7195,51.1102,51.0782,50.7795,50.3508,49.8655,49.3576,48.8433,48.3322,47.8319,47.3479,46.8841,46.442,46.0203,45.6152,45.2213,44.8322,44.4423,44.0469,43.6428,43.2288,42.8056,42.3751,41.9404,41.5049,41.0723,40.646,40.2286,39.8226,39.4295,39.0507,38.687,38.3388,38.0066,37.6903,37.3899,37.1053,36.8364,36.5829,36.3447,36.1214,35.9129,35.719,35.5395,35.3742,35.2229,35.0855,34.9619,34.852,34.7556,34.6726,34.6029,34.5466,34.5034,34.4733,34.4563,34.4524,34.4613,34.4831,34.5178,34.5651,34.6251,34.6976,34.7824,34.8794,34.9884,35.1091,35.2412,35.3843,35.538,35.7016,35.8747,36.0564,36.246,36.4425,36.6449,36.8521,37.0628,37.2757,37.4895,37.7027,37.9138,38.1216,38.3245,38.5213,38.7109],"LK":[26.4408,26.4723,26.5038,26.5353,26.567,26.5989,26.6309,26.6632,26.6958,26.7289,26.7623,26.7963,26.8309,26.8661,26.902,26.9387,26.9762,27.0146,27.0539,27.0943,27.1358,27.1785,27.2223,27.2675,27.3139,27.3618,27.4112,27.4621,27.5146,27.5688,27.6248,27.6826,27.7423,27.8039,27.8677,27.9336,28.0018,28.0723,28.1452,28.2208,28.2989,28.3799,28.4638,28.5507,28.6408,28.7342,28.8311,28.9317,29.0362,29.1446,29.2573,29.3745,29.4964,29.6232,29.7551,29.8926,30.0358,30.1851,30.3409,30.5034,30.6731,30.8503,31.0355,31.2291,31.4317,31.6436,31.8656,32.0981,32.3417,32.5971,32.865,33.146,33.4408,33.7503,34.0752,34.4163,34.7744,35.1501,35.5444,35.9577,36.3906,36.8435,37.3166,37.8097,38.3222,38.8534,39.4015,39.9646,40.5398,41.1236,41.7121,42.3006,42.8842,43.4583,44.018,44.5596,45.0797,45.5762,46.0478,46.494,46.9152,47.3122,47.6861,48.0384,48.3704,48.6836,48.9794,49.2591,49.5239,49.7753,50.0142,50.242,50.4596,50.6683,50.869,51.0627,51.2504,51.4329,51.6111,51.7859,51.9578,52.1278,52.2964,52.4642,52.6318,52.7997,52.9685,53.1385,53.3102,53.4839,53.6599,53.8386,54.0202,54.2049,54.393,54.5846,54.7799,54.9791,55.1822,55.3893,55.6006,55.8161,56.0358,56.2599,56.4882,56.7208,56.9578,57.199,57.4445,57.6942,57.948,58.2059,58.4677,58.7333,59.0026,59.2754,59.5515,59.8307,60.1128,60.3975,60.6844,60.9733,61.2639,61.5556,61.8482,62.1413,62.4342,62.7267,63.0182,63.3082,63.5961,63.8816,64.1641,64.4431,64.7181,64.9887,65.2544,65.5149],"Jurassic":[33.2329,33.235,33.2367,33.2378,33.2385,33.2387,33.2385,33.238,33.2371,33.2359,33.2344,33.2327,33.2309,33.2289,33.2269,33.2248,33.2228,33.2209,33.2191,33.2175,33.2162,33.2151,33.2145,33.2143,33.2146,33.2154,33.2168,33.2189,33.2217,33.2252,33.2297,33.235,33.2413,33.2486,33.257,33.2666,33.2774,33.2895,33.3031,33.3181,33.3347,33.353,33.373,33.3949,33.4188,33.4448,33.473,33.5036,33.5367,33.5725,33.6111,33.6526,33.6973,33.7454,33.797,33.8524,33.9117,33.9753,34.0433,34.116,34.1937,34.2767,34.3652,34.4597,34.5603,34.6674,34.7814,34.9026,35.0314,35.1681,35.3132,35.4669,35.6297,35.8018,35.9836,36.1753,36.3772,36.5895,36.8123,37.0454,37.2888,37.542,37.8046,38.0758,38.3546,38.6394,38.9287,39.2203,39.5117,39.7999,40.0818,40.3536,40.6117,40.8521,41.0711,41.265,41.4307,41.5657,41.6681,41.7368,41.7713,41.7723,41.7407,41.6783,41.587,41.4693,41.3276,41.1647,40.983,40.7852,40.5736,40.3505,40.1179,39.8778,39.6319,39.3817,39.1287,38.8742,38.6191,38.3646,38.1114,37.8604,37.6122,37.3675,37.1267,36.8903,36.6587,36.4322,36.2113,35.9961,35.7868,35.5837,35.387,35.1967,35.013,34.836,34.6658,34.5025,34.346,34.1964,34.0536,33.9178,33.7889,33.6667,33.5514,33.4427,33.3407,33.2451,33.1561,33.0733,32.9968,32.9263,32.8618,32.803,32.7499,32.7022,32.6599,32.6227,32.5905,32.563,32.5401,32.5217,32.5074,32.4972,32.4908,32.4881,32.4887,32.4927,32.4997,32.5095,32.522,32.537,32.5543,32.5737,32.595,32.6181,32.6428,32.6689],"Triassic":[17.3919,17.3735,17.3547,17.3354,17.3158,17.2958,17.2754,17.2547,17.2337,17.2124,17.191,17.1693,17.1474,17.1255,17.1034,17.0812,17.0591,17.037,17.0149,16.9929,16.9711,16.9495,16.928,16.9069,16.8861,16.8656,16.8455,16.8259,16.8068,16.7882,16.7703,16.753,16.7363,16.7204,16.7054,16.6911,16.6778,16.6654,16.6541,16.6438,16.6347,16.6268,16.6201,16.6148,16.6109,16.6084,16.6074,16.608,16.6103,16.6143,16.6201,16.6278,16.6374,16.649,16.6628,16.6787,16.6968,16.7172,16.74,16.7652,16.7929,16.8232,16.8562,16.8919,16.9303,16.9716,17.0157,17.0627,17.1128,17.1658,17.2218,17.281,17.3432,17.4085,17.4769,17.5483,17.6229,17.7004,17.7809,17.8642,17.9504,18.0392,18.1306,18.2243,18.3203,18.4182,18.5178,18.619,18.7212,18.8244,18.928,19.0317,19.1351,19.2379,19.3395,19.4396,19.5378,19.6337,19.7268,19.8169,19.9036,19.9868,20.0661,20.1414,20.2126,20.2796,20.3425,20.4013,20.456,20.5068,20.5538,20.5972,20.6372,20.674,20.7078,20.7387,20.7671,20.7931,20.8168,20.8386,20.8586,20.8769,20.8937,20.9091,20.9234,20.9367,20.949,20.9606,20.9716,20.982,20.992,21.0018,21.0115,21.0211,21.0309,21.0409,21.0513,21.0622,21.0738,21.0861,21.0992,21.1134,21.1287,21.1452,21.1631,21.1825,21.2034,21.226,21.2503,21.2765,21.3046,21.3347,21.3668,21.401,21.4374,21.4759,21.5166,21.5596,21.6048,21.6522,21.7018,21.7536,21.8076,21.8637,21.9218,21.982,22.0442,22.1083,22.1742,22.2418,22.3112,22.3821,22.4545,22.5284,22.6035,22.6799,22.7574,22.8359],"Paleozoic":[61.0004,60.8377,60.6725,60.505,60.335,60.1627,59.9879,59.8108,59.6314,59.4496,59.2655,59.0792,58.8906,58.6997,58.5067,58.3115,58.1142,57.9148,57.7134,57.5099,57.3045,57.0971,56.8878,56.6767,56.4637,56.249,56.0325,55.8144,55.5946,55.3731,55.1502,54.9257,54.6997,54.4723,54.2435,54.0134,53.7819,53.5492,53.3152,53.08,52.8437,52.6063,52.3678,52.1283,51.8878,51.6463,51.4039,51.1607,50.9166,50.6717,50.426,50.1796,49.9324,49.6847,49.4363,49.1873,48.9378,48.6877,48.4372,48.1862,47.9348,47.6831,47.4309,47.1785,46.9258,46.6729,46.4198,46.1665,45.913,45.6595,45.4058,45.1522,44.8985,44.6449,44.3913,44.1377,43.8844,43.6311,43.378,43.1251,42.8725,42.6201,42.368,42.1162,41.8648,41.6137,41.363,41.1128,40.863,40.6137,40.3649,40.1166,39.8688,39.6216,39.3749,39.1286,38.8829,38.6377,38.3929,38.1486,37.9048,37.6615,37.4186,37.1764,36.9349,36.6941,36.4541,36.215,35.9769,35.7398,35.5037,35.2688,35.0349,34.8023,34.5708,34.3405,34.1115,33.8837,33.6572,33.4319,33.208,32.9853,32.764,32.544,32.3254,32.1082,31.8924,31.6779,31.4649,31.2534,31.0433,30.8347,30.6275,30.4219,30.2178,30.0153,29.8143,29.6148,29.417,29.2207,29.026,28.833,28.6416,28.4519,28.2638,28.0773,27.8926,27.7095,27.5281,27.3485,27.1705,26.9943,26.8198,26.647,26.476,26.3067,26.1392,25.9735,25.8094,25.6472,25.4867,25.328,25.171,25.0158,24.8624,24.7107,24.5609,24.4127,24.2663,24.1217,23.9789,23.8378,23.6984,23.5608,23.4249,23.2907,23.1582,23.0275]},"UNITS":[{"key":"Eocene","label":"Eocene","rho":2.45,"colour":"#fbcd09"},{"key":"Garumnian","label":"Garumnian (Maastrichtian)","rho":2.45,"colour":"#f6ab6e"},{"key":"Areny","label":"Areny Group (Maastrichtian)","rho":2.45,"colour":"#a5d3af"},{"key":"Vallcarga","label":"Vallcarga Fm (Campanian)","rho":2.5,"colour":"#a8d48e"},{"key":"UK","label":"Upper Cretaceous (Cenomanian–Santonian)","rho":2.6,"colour":"#5da273"},{"key":"LK","label":"Lower Cretaceous","rho":2.62,"colour":"#319e48"},{"key":"Jurassic","label":"Jurassic","rho":2.65,"colour":"#0e6ea3"},{"key":"Triassic","label":"Triassic (Keuper evaporites and shales)","rho":2.3,"colour":"#d19bb4"},{"key":"Paleozoic","label":"Paleozoic basement","rho":2.8,"colour":"#85736c"}],"XOBS":[0.25,0.75,1.25,1.75,2.25,2.75,3.25,3.75,4.25,4.75,5.25,5.75,6.25,6.75,7.25,7.75,8.25,8.75,9.25,9.75,10.25,10.75,11.25,11.75,12.25,12.75,13.25,13.75,14.25,14.75,15.25,15.75,16.25,16.75,17.25],"GOBS":[-16.269,-16.352,-16.947,-17.024,-17.35,-17.55,-18.152,-18.085,-18.441,-18.99,-19.37,-19.115,-19.514,-20.325,-20.579,-19.864,-19.878,-19.271,-18.924,-18.676,-17.724,-17.285,-17.238,-17.459,-18.374,-18.911,-19.507,-20.191,-20.326,-20.556,-21.458,-21.62,-20.58,-20.436,-19.413],"BASE":{"z0_km":-3.0378,"slope":-0.09311},"F":[14.38,-4.377],"RAMP":33.1,"WELLS":{"Well S":[4.24,0.68,-3.23],"Well N":[12.4,0.71,-3.94]},"XMAX":17.7,"ZTOP":1.5,"ZBOT":-4.85};
+const MODEL_PNG = "data:image/png;base64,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";
+const G = 6.674e-11, MGAL = 1e5, ZT = 1.75, ZB = -6.2;
+const DEF = {slip: 1.5, dip: 33, rt: 2.3, rb: 2.8};
+const DASH = ["7 4", "2 3", "10 3 2 3"];
+const BASECOL = D.UNITS.find(u => u.key === "Paleozoic").colour;
+const $ = id => document.getElementById(id);
+const ids = ["slip", "dip", "rt", "rb"];
+const el = Object.fromEntries(ids.map(k => [k, $(k)]));
+const fig = $("fig");
+let pins = [], cur = null, hoverX = null, lastW = 0;
+const num = (v, d) => (v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
+const sgn = (v, d) => (Math.abs(v) < 0.5 * 10 ** -d ? "" : v > 0 ? "+" : "−") + Math.abs(v).toFixed(d);
+
+function polyGz(xs, zobs, xv, zv) {
+  const n = xv.length; let a2 = 0;
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; a2 += xv[i] * zv[j] - xv[j] * zv[i]; }
+  if (a2 > 0) { xv = xv.slice().reverse(); zv = zv.slice().reverse(); }
+  return xs.map(xo => {
+    let s = 0;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const x1 = (xv[i] - xo) * 1e3, z1 = (zobs - zv[i]) * 1e3, x2 = (xv[j] - xo) * 1e3, z2 = (zobs - zv[j]) * 1e3;
+      let dz = z2 - z1; if (Math.abs(dz) < 1e-9) dz = 1e-9;
+      const a = (x2 - x1) / dz, b = (x1 * z2 - x2 * z1) / dz;
+      s += b / (1 + a * a) * (0.5 * (Math.log(x2 * x2 + z2 * z2) - Math.log(x1 * x1 + z1 * z1)) - a * (Math.atan2(z2, x2) - Math.atan2(z1, x1)));
+    }
+    return 2 * G * 1e3 * s * MGAL;
+  });
+}
+function offsetPoly(p, far) {
+  const d = p.dip * Math.PI / 180, b = D.BASE.slope, [xf, zf] = D.F;
+  const xm = xf - p.slip * Math.cos(d), zm = zf + p.slip * Math.sin(d);
+  return [[xf, xm, far, far], [zf, zm, zm + b * (far - xm), zf + b * (far - xf)]];
+}
+function coverGz(p) {
+  const out = D.XS.map(() => 0);
+  D.UNITS.forEach(u => {
+    const rho = u.key === "Triassic" ? p.rt : u.key === "Paleozoic" ? p.rb : u.rho;
+    D.K[u.key].forEach((k, i) => { out[i] += (rho - D.RHO_REF) * k; });
+  });
+  return out;
+}
+const interp = (x, xs, ys) => { const i = Math.min(xs.length - 2, Math.max(0, Math.floor((x - xs[0]) / (xs[1] - xs[0])))); const t = (x - xs[i]) / (xs[i + 1] - xs[i]); return ys[i] + t * (ys[i + 1] - ys[i]); };
+
+function compute(p) {
+  const d = p.dip * Math.PI / 180, b = D.BASE.slope;
+  const g = {p, thin: coverGz(p), drho: p.rb - p.rt, dh: p.slip * (Math.sin(d) + b * Math.cos(d))};
+  g.off = (Math.abs(p.slip) < 1e-9 || g.drho === 0) ? D.XS.map(() => 0)
+    : (() => { const [xv, zv] = offsetPoly(p, 2000); return polyGz(D.XS, D.ZOBS, xv, zv).map(v => Math.sign(p.slip) * g.drho * v); })();
+  g.gz = g.thin.map((v, i) => v + g.off[i]);
+  const r = D.XOBS.map((x, i) => D.GOBS[i] - interp(x, D.XS, g.gz)), m = r.reduce((a, v) => a + v, 0) / r.length;
+  g.rms = Math.sqrt(r.reduce((a, v) => a + (v - m) ** 2, 0) / r.length);
+  g.slab = 2 * Math.PI * G * g.drho * 1000 * g.dh * 1000 * MGAL;
+  return g;
+}
+function params() { return Object.fromEntries(ids.map(k => [k, +el[k].value])); }
+
+function niceStep(span) { for (const s of [0.5, 1, 2, 5, 10, 20]) if (span / s <= 6) return s; return 50; }
+
+function draw() {
+  if (!cur) return;
+  const g = cur, p = g.p, W = Math.max(300, fig.clientWidth), narrow = W < 560, XM = D.XMAX;
+  const ml = narrow ? 38 : 50, mr = 10, pw = W - ml - mr, sx = pw / XM;
+  const VE = sx * (ZT - ZB) < 120 ? 2 : 1, sy = sx * VE;
+  const gt = 24, gh = narrow ? 170 : Math.min(270, Math.max(190, W * 0.3)), gb = gt + gh;
+  const st = gb + 30, sh = (ZT - ZB) * sy, H = st + sh + (narrow ? 34 : 40);
+  const show = $("obs").checked;
+  const vals = [g.gz, g.thin, ...pins.map(q => q.gz)].flat().concat(show ? D.GOBS : []);
+  let lo = Math.min(...vals), hi = Math.max(...vals), pad = Math.max(0.6, (hi - lo) * 0.08);
+  lo -= pad; hi += pad;
+  const stp = niceStep(hi - lo); lo = Math.floor(lo / stp) * stp; hi = Math.ceil(hi / stp) * stp;
+  const X = x => ml + x * sx, Yg = v => gt + (hi - v) / (hi - lo) * gh, Ys = e => st + (ZT - e) * sy;
+  const curve = gz => "M" + D.XS.map((x, i) => X(x).toFixed(1) + "," + Yg(gz[i]).toFixed(1)).join("L");
+  const pts = (xs, zs) => xs.map((x, i) => X(x).toFixed(1) + "," + Ys(zs[i]).toFixed(1)).join(" ");
+  let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gravity anomaly with observed data, above the density model of the section">`;
+  s += `<defs><clipPath id="cs"><rect x="${ml}" y="${st}" width="${pw}" height="${sh}"/></clipPath>
+<clipPath id="cg"><rect x="${ml}" y="${gt}" width="${pw}" height="${gh}"/></clipPath>
+<pattern id="hx" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M3.5 0V7M0 3.5H7" style="stroke:var(--ex);stroke-width:1"/></pattern>
+<pattern id="hd" width="7" height="6" patternUnits="userSpaceOnUse"><path d="M0 3H7" style="stroke:var(--de);stroke-width:1.2"/></pattern>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:#1b1714"/></marker></defs>`;
+  // gravity panel
+  for (let v = lo; v <= hi + 1e-9; v += stp) {
+    s += `<line x1="${ml}" x2="${ml + pw}" y1="${Yg(v)}" y2="${Yg(v)}" style="stroke:var(--grid);stroke-width:1"/>`;
+    s += `<text x="${ml - 6}" y="${Yg(v) + 4}" text-anchor="end">${num(v, stp < 1 ? 1 : 0)}</text>`;
+  }
+  s += `<text x="${ml - (narrow ? 30 : 40)}" y="${gt + gh / 2}" transform="rotate(-90 ${ml - (narrow ? 30 : 40)} ${gt + gh / 2})" text-anchor="middle">Δg (mGal)</text>`;
+  s += `<line x1="${X(D.F[0])}" x2="${X(D.F[0])}" y1="${gt}" y2="${st + sh}" style="stroke:var(--ink2);stroke-width:1;stroke-dasharray:1 3"/>`;
+  s += `<g clip-path="url(#cg)">`;
+  if (show) D.XOBS.forEach((x, i) => { s += `<circle cx="${X(x)}" cy="${Yg(D.GOBS[i])}" r="${narrow ? 3 : 3.8}" style="fill:var(--obs);stroke:var(--ink2);stroke-width:1"/>`; });
+  pins.forEach((q, k) => { s += `<path d="${curve(q.gz)}" style="fill:none;stroke:var(--ink2);stroke-width:1.6;stroke-dasharray:${DASH[k]}"/>`; });
+  if (Math.abs(p.slip) > 1e-9) s += `<path d="${curve(g.thin)}" style="fill:none;stroke:var(--ink2);stroke-width:1.4;stroke-dasharray:1.5 3"/>`;
+  s += `<path d="${curve(g.gz)}" style="fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linejoin:round"/></g>`;
+  s += `<g id="hov"></g><rect id="hit" x="${ml}" y="${gt}" width="${pw}" height="${gh}" style="fill:transparent;cursor:crosshair"/>`;
+  s += `<rect x="${ml}" y="${gt}" width="${pw}" height="${gh}" style="fill:none;stroke:var(--rule)"/>`;
+  // density model
+  const d = p.dip * Math.PI / 180, t = Math.tan(d), [xf, zf] = D.F;
+  const fx = z => xf + (zf - z) / t;
+  s += `<g clip-path="url(#cs)"><rect x="${ml}" y="${Ys(D.ZBOT + 0.3)}" width="${pw}" height="${Ys(ZB) - Ys(D.ZBOT + 0.3)}" style="fill:${BASECOL}"/>`;
+  s += `<image href="${MODEL_PNG}" x="${X(0)}" y="${Ys(D.ZTOP)}" width="${X(XM) - X(0)}" height="${Ys(D.ZBOT) - Ys(D.ZTOP)}" preserveAspectRatio="none" style="image-rendering:pixelated"/>`;
+  const on = Math.abs(p.slip) > 1e-9 && g.drho !== 0, ex = (p.slip > 0) === (g.drho > 0);
+  if (Math.abs(p.slip) > 1e-9) {
+    const [xv, zv] = offsetPoly(p, XM + 2);
+    if (on) {
+      s += `<polygon points="${pts(xv, zv)}" style="fill:var(${ex ? "--ex" : "--de"});fill-opacity:.45"/>`;
+      s += `<polygon points="${pts(xv, zv)}" style="fill:url(#${ex ? "hx" : "hd"})"/>`;
+    }
+    s += `<polygon points="${pts(xv, zv)}" style="fill:none;stroke:#1b1714;stroke-width:1"/>`;
+    s += `<line x1="${X(xf)}" y1="${Ys(zf)}" x2="${X(XM + 2)}" y2="${Ys(zf + D.BASE.slope * (XM + 2 - xf))}" style="stroke:#1b1714;stroke-width:1.2;stroke-dasharray:5 4"/>`;
+  }
+  s += `<line x1="${X(fx(-2.9))}" y1="${Ys(-2.9)}" x2="${X(xf)}" y2="${Ys(zf)}" style="stroke:var(--fault);stroke-width:2;stroke-dasharray:6 4"/>`;
+  s += `<line x1="${X(xf)}" y1="${Ys(zf)}" x2="${X(fx(ZB))}" y2="${Ys(ZB)}" style="stroke:var(--fault);stroke-width:2.5"/>`;
+  Object.entries(D.WELLS).forEach(([nm, [xw, ztop, ztd]]) => {
+    s += `<line x1="${X(xw)}" x2="${X(xw)}" y1="${Ys(ztop)}" y2="${Ys(ztd)}" style="stroke:#1b1714;stroke-width:2.2"/>`;
+    s += `<text class="wl" x="${X(xw)}" y="${Ys(ztop) - 4}" text-anchor="middle">${nm.split(" ")[1]}</text>`;
+  });
+  s += `</g>`;
+  const P = (x, z) => [X(x), Ys(z)], [fxp, fyp] = P(xf, zf);
+  if (Math.abs(p.slip) >= 0.1) {
+    const [hxp, hyp] = P(xf - p.slip * Math.cos(d), zf + p.slip * Math.sin(d)), L = Math.hypot(hxp - fxp, hyp - fyp);
+    if (L > 14) { const ux = (hxp - fxp) / L, uy = (hyp - fyp) / L;
+      s += `<line x1="${fxp + ux * 6}" y1="${fyp + uy * 6}" x2="${hxp - ux * 6}" y2="${hyp - uy * 6}" style="stroke:#1b1714;stroke-width:1.8" marker-end="url(#ar)"/>`; }
+    s += `<circle cx="${hxp}" cy="${hyp}" r="5" style="fill:#fff;stroke:#1b1714;stroke-width:1.8"/>`;
+    s += `<text class="wl" x="${hxp + (p.slip > 0 ? -16 : 9)}" y="${hyp + (p.slip > 0 ? -6 : 17)}" style="font-size:14px">H</text>`;
+  }
+  s += `<circle cx="${fxp}" cy="${fyp}" r="5" style="fill:#1b1714;stroke:#fff;stroke-width:1.5"/>`;
+  s += `<text class="wl" x="${fxp + (p.slip >= 0 ? 9 : -18)}" y="${fyp + (p.slip >= 0 ? 18 : -7)}" style="font-size:14px">F</text>`;
+  for (let x = 0.5; x < XM; x += narrow ? 2 : 1) s += `<path d="M${X(x) - 4} ${Ys(D.ZOBS) - 7}h8l-4 7z" style="fill:var(--ink)"/>`;
+  s += `<rect x="${ml}" y="${st}" width="${pw}" height="${sh}" style="fill:none;stroke:var(--ink2);stroke-width:1"/>`;
+  s += `<text class="on-b" x="${ml + 6}" y="${st + sh - 8}">S</text><text class="on-b" x="${ml + pw - 6}" y="${st + sh - 8}" text-anchor="end">N</text>`;
+  for (let e = 0; e >= ZB; e -= (narrow || VE === 1 ? 2 : 1)) s += `<text x="${ml - 6}" y="${Ys(e) + 4}" text-anchor="end">${num(e, 0)}</text>`;
+  s += `<text x="${ml - (narrow ? 30 : 40)}" y="${st + sh / 2}" transform="rotate(-90 ${ml - (narrow ? 30 : 40)} ${st + sh / 2})" text-anchor="middle">${narrow ? "Elev. (km)" : "Elevation (km)"}</text>`;
+  for (let x = 0; x <= XM; x += narrow ? 4 : 2) {
+    s += `<line x1="${X(x)}" x2="${X(x)}" y1="${st + sh}" y2="${st + sh + 4}" style="stroke:var(--ink2)"/><line x1="${X(x)}" x2="${X(x)}" y1="${gb}" y2="${gb - 4}" style="stroke:var(--ink2)"/>`;
+    s += `<text x="${X(x)}" y="${st + sh + 18}" text-anchor="middle">${x}</text>`;
+  }
+  s += `<text x="${ml + pw}" y="${H - 2}" text-anchor="end">Distance along section from S end (km)</text></svg>`;
+  fig.innerHTML = s;
+  fig._map = {X, Yg, ml, pw, gt, gh, sx};
+  $("scale-note").textContent = VE === 1 ? "Model drawn at true scale. Triangles: gravity stations, 1.5 km above sea level." :
+    "Model drawn with ×2 vertical exaggeration to fit this screen, so the fault looks steeper than its true dip. Triangles: gravity stations.";
+  $("hit").addEventListener("pointermove", hover);
+  $("hit").addEventListener("pointerdown", hover);
+  $("hit").addEventListener("pointerleave", e => { if (e.pointerType === "mouse") { hoverX = null; showHover(); } });
+  showHover();
+}
+
+function hover(e) {
+  const r = fig.querySelector("svg").getBoundingClientRect(), M = fig._map;
+  hoverX = Math.min(D.XMAX, Math.max(0, (e.clientX - r.left - M.ml) / M.sx));
+  showHover();
+}
+function showHover() {
+  const h = $("hov"), M = fig._map;
+  if (!h || !M) return;
+  if (hoverX === null) { h.innerHTML = ""; return; }
+  const i = Math.min(D.XS.length - 1, Math.round(hoverX / (D.XS[1] - D.XS[0]))), x = D.XS[i], v = cur.gz[i];
+  const px = M.X(x), py = M.Yg(v), right = px > M.ml + M.pw * 0.6;
+  h.innerHTML = `<line x1="${px}" x2="${px}" y1="${M.gt}" y2="${M.gt + M.gh}" style="stroke:var(--ink2);stroke-width:1"/>
+<circle cx="${px}" cy="${py}" r="4.5" style="fill:var(--ink);stroke:var(--bg);stroke-width:2"/>
+<text class="lab" x="${px + (right ? -8 : 8)}" y="${M.gt + 16}" text-anchor="${right ? "end" : "start"}" style="fill:var(--ink)">${x.toFixed(1)} km: ${num(v, 1)} mGal</text>`;
+}
+
+function update() {
+  const p = params();
+  cur = compute(p);
+  $("o-slip").textContent = (p.slip === 0 ? "0 km, thin-skinned" : `${sgn(p.slip, 1)} km, ${p.slip > 0 ? "reverse" : "normal"}`);
+  $("o-dip").textContent = `${p.dip}°`;
+  $("o-rt").textContent = `${p.rt.toFixed(2)} g/cm³`;
+  $("o-rb").textContent = `${p.rb.toFixed(2)} g/cm³`;
+  $("f-rms").textContent = `${cur.rms.toFixed(2)} mGal`;
+  $("f-dh").textContent = `${sgn(cur.dh, 2)} km`;
+  $("f-g").textContent = `${sgn(cur.off[cur.off.length - 1], 1)} mGal`;
+  $("f-slab").textContent = `${sgn(cur.slab, 1)} mGal`;
+  $("f-drho").textContent = `${sgn(cur.drho, 2)} g/cm³`;
+  draw();
+}
+
+function legend() {
+  const sw = inner => `<svg width="26" height="14" aria-hidden="true">${inner}</svg>`;
+  const items = [
+    [sw(`<circle cx="13" cy="7" r="4" style="fill:var(--obs);stroke:var(--ink2)"/>`), "observed data"],
+    [sw(`<line x1="1" x2="25" y1="7" y2="7" style="stroke:var(--ink);stroke-width:2.6"/>`), "model Δg"],
+    [sw(`<line x1="1" x2="25" y1="7" y2="7" style="stroke:var(--ink2);stroke-width:1.4;stroke-dasharray:1.5 3"/>`), "thin-skinned (no basement offset)"],
+    [sw(`<rect x="1" y="1" width="24" height="12" style="fill:var(--ex);fill-opacity:.45"/><path d="M5 1V13M12 1V13M19 1V13M1 4H25M1 10H25" style="stroke:var(--ex)"/>`), "mass excess"],
+    [sw(`<rect x="1" y="1" width="24" height="12" style="fill:var(--de);fill-opacity:.45"/><path d="M1 4H25M1 10H25" style="stroke:var(--de);stroke-width:1.2"/>`), "mass deficit"],
+    [sw(`<line x1="1" x2="25" y1="12" y2="2" style="stroke:var(--fault);stroke-width:2.5"/>`), "basement fault (dashed: projected thrust ramp)"],
+    [sw(`<line x1="13" x2="13" y1="1" y2="13" style="stroke:var(--ink);stroke-width:2.2"/>`), "wells S and N"]];
+  $("legend").innerHTML = items.map(([a, b]) => `<li>${a}<span>${b}</span></li>`).join("");
+  $("units").innerHTML = D.UNITS.filter(u => u.key !== "Garumnian").map(u =>
+    `<li><svg width="18" height="14" aria-hidden="true"><rect x="1" y="1" width="16" height="12" style="fill:${u.colour};stroke:var(--rule)"/></svg><span>${u.label.replace(/ \(.*\)/, "")}${u.key === "Areny" ? " and Garumnian" : ""} ${u.rho.toFixed(2)}</span></li>`).join("") +
+    `<li><span>densities in g/cm³</span></li>`;
+}
+function showPins() {
+  $("pins").innerHTML = pins.length ? "Pinned: " + pins.map((q, k) =>
+    `<svg width="26" height="10" aria-hidden="true"><line x1="1" x2="25" y1="5" y2="5" style="stroke:var(--ink2);stroke-width:1.6;stroke-dasharray:${DASH[k]}"/></svg> ${q.label}`).join(" &nbsp; ") : "";
+}
+
+ids.forEach(k => el[k].addEventListener("input", update));
+$("obs").addEventListener("change", draw);
+$("pin").addEventListener("click", () => {
+  const p = params();
+  let label = `${sgn(p.slip, 1) || "0"} km`;
+  if (p.dip !== DEF.dip) label += `, ${p.dip}°`;
+  if (p.rt !== DEF.rt) label += `, Triassic ${p.rt.toFixed(2)}`;
+  if (p.rb !== DEF.rb) label += `, basement ${p.rb.toFixed(2)}`;
+  pins = pins.concat([{gz: cur.gz.slice(), label}]).slice(-3);
+  showPins(); draw();
+});
+$("clear").addEventListener("click", () => { pins = []; showPins(); draw(); });
+$("reset").addEventListener("click", () => { ids.forEach(k => { el[k].value = DEF[k]; }); $("obs").checked = true; pins = []; hoverX = null; showPins(); update(); });
+const ro = new ResizeObserver(() => { const w = fig.clientWidth; if (w !== lastW) { lastW = w; draw(); } });
+ro.observe(fig);
+legend();
+update();
+}
+</script>
+</body>
+</html>
